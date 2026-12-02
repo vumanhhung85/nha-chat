@@ -956,17 +956,31 @@ function renderConvList() {
    Trò chơi — danh sách + mở trò chơi trong khung bên phải (màn hẹp: toàn màn hình)
    Muốn thêm trò: thêm 1 dòng vào GAMES, đặt file vào thư mục games/
    ========================================================= */
+var GAME_SECS = [
+  { id: 'soroban', nm: '🧮 BÀN TÍNH & TÍNH NHẨM' },
+  { id: 'logic', nm: '✖️ TOÁN & LOGIC' },
+  { id: 'memory', nm: '🧠 TRÍ NHỚ' }
+];
 var GAMES = [
-  { id: 'hoc', em: '🦉', nm: 'Học bàn tính', ds: 'Cô Cú dạy gạt hạt soroban từng bước, có bài tập', file: 'games/anzan.html', hash: '#learn', c: ['#FFC857', '#FF9A62', '#D9742F'] },
-  { id: 'nham', em: '⚡', nm: 'Tính nhẩm siêu tốc', ds: 'Số hiện thật nhanh, con cộng trừ trong đầu', file: 'games/anzan.html', hash: '', c: ['#8A94FF', '#8E5CF0', '#5B3FC4'] }
+  { id: 'hoc', sec: 'soroban', em: '🦉', nm: 'Học bàn tính', ds: 'Cô Cú dạy gạt hạt soroban từng bước, có bài tập', file: 'games/anzan.html', hash: '#learn', c: ['#FFC857', '#FF9A62', '#D9742F'] },
+  { id: 'nham', sec: 'soroban', em: '⚡', nm: 'Tính nhẩm siêu tốc', ds: 'Số hiện thật nhanh, con cộng trừ trong đầu', file: 'games/anzan.html', hash: '', c: ['#8A94FF', '#8E5CF0', '#5B3FC4'] },
+  { id: 'cuuchuong', sec: 'logic', em: '✖️', nm: 'Bảng cửu chương', ds: 'Học, luyện và thi nhanh 60 giây (lớp 2 đến lớp 8)', file: 'games/cuuchuong.html', hash: '', c: ['#FF8FB1', '#FF5D8F', '#C93A6B'] },
+  { id: 'melung', sec: 'logic', em: '🧭', nm: 'Mê cung lập trình', ds: 'Xếp lệnh ⬆️➡️⬇️ và 🔁 để dẫn bạn thú về đích', file: 'games/melung.html', hash: '', c: ['#5FD3A0', '#2FB383', '#1B7F5D'] },
+  { id: 'sudoku', sec: 'logic', em: '🧩', nm: 'Sudoku bé', ds: 'Lưới 4×4, 6×6 điền hình thú; 9×9 điền số', file: 'games/sudoku.html', hash: '', c: ['#FFB454', '#FF8A4C', '#CF5A1E'] },
+  { id: 'latphinh', sec: 'memory', em: '🃏', nm: 'Lật hình tìm cặp', ds: 'Thú, trái cây, tiếng Anh, toán… chơi một mình hoặc hai người', file: 'games/latphinh.html', hash: '', c: ['#6EC8FF', '#4D8DFF', '#3057C9'] }
 ];
 function renderGamesTab() {
   if (S.tab !== 'games') return;
-  $('#panel').innerHTML = '<div class="gm"><div class="gh">🧮 BÀN TÍNH &amp; TÍNH NHẨM</div>' +
-    GAMES.map(function (g) {
+  var html = '<div class="gm">';
+  GAME_SECS.forEach(function (sec) {
+    var items = GAMES.filter(function (g) { return g.sec === sec.id; });
+    if (!items.length) return;
+    html += '<div class="gh">' + sec.nm.replace('&', '&amp;') + '</div>' + items.map(function (g) {
       return '<button class="gcard' + (S.game === g.id ? ' on' : '') + '" data-g="' + g.id + '" style="--g1:' + g.c[0] + ';--g2:' + g.c[1] + ';--g3:' + g.c[2] + '">' +
         '<span class="ge">' + g.em + '</span><span class="gt"><b>' + esc(g.nm) + '</b><small>' + esc(g.ds) + '</small></span><span class="go">▶</span></button>';
-    }).join('') + '<div class="gsoon">Sẽ có thêm nhiều trò chơi mới 🎈</div></div>';
+    }).join('');
+  });
+  $('#panel').innerHTML = html + '<div class="gsoon">Sẽ có thêm nhiều trò chơi mới 🎈</div></div>';
   $$('.gcard', $('#panel')).forEach(function (b) { b.onclick = function () { openGame(b.getAttribute('data-g')); }; });
 }
 function openGame(id) {

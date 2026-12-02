@@ -2,8 +2,8 @@
    - Lưu sẵn giao diện để mở app nhanh
    - Nhận nội dung "Chia sẻ" từ app khác trên Android (share target)
    - Thông báo đẩy (Web Push): hiện thông báo, bấm vào thì mở đúng cuộc trò chuyện */
-var CACHE = 'nha-shell-v8';
-var SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'games/anzan.html'];
+var CACHE = 'nha-shell-v9';
+var SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'games/anzan.html', 'games/common.css', 'games/common.js', 'games/cuuchuong.html', 'games/latphinh.html', 'games/melung.html', 'games/sudoku.html'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Sudoku bé – Nhà Mình</title>
+<link rel="stylesheet" href="common.css">
+<style>
+:root{--bg1:#ffd36e;--bg2:#ff8f8f;--bg3:#b48cff}
+.opt button small{display:block;font-size:11px;opacity:.8;font-weight:700}
+.best{color:var(--ink2);font-weight:700;font-size:clamp(13px,3.4vw,15px);margin-top:6px}
+.shud{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.shud .chip{font-size:clamp(13px,3.5vw,17px);padding:5px 12px}
+.shud .sp{flex:1}
+.bwrap{display:flex;justify-content:center;margin:4px 0 10px}
+#sb{display:grid;background:#4a3bb8;padding:3px;border-radius:14px;gap:0;box-shadow:0 6px 0 rgba(45,42,85,.25);-webkit-user-select:none}
+.sc{position:relative;display:flex;align-items:center;justify-content:center;background:#fff;font-weight:800;line-height:1;transition:background .12s;color:#4a3bb8;border:0;padding:0;border-radius:0}
+.sc.g{background:#fff1d6;color:#2d2a55}
+.sc.rel{background:#ece8ff}
+.sc.g.rel{background:#ffe2ad}
+.sc.same{background:#ffe9a8}
+.sc.sel{background:#ffd23f;box-shadow:inset 0 0 0 3px #ff9f43;z-index:2}
+.sc.err{background:#ffd0d0;color:#d63031}
+.sc.wrong{animation:wr .5s 2;background:#ffb3b3}
+@keyframes wr{50%{background:#ff7675}}
+.sc.hintd{color:#00a884}
+.sc .nt{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:.3em;color:#6b6896;font-weight:800;pointer-events:none}
+.sc .nt i{font-style:normal;display:flex;align-items:center;justify-content:center}
+.sc.bR{border-right:3px solid #4a3bb8}
+.sc.bB{border-bottom:3px solid #4a3bb8}
+.sc{box-shadow:inset -1px -1px 0 #cfcaf5}
+.sc.sel{box-shadow:inset 0 0 0 3px #ff9f43}
+.spal{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.spal button{height:clamp(52px,8.8vh,68px);min-width:clamp(48px,13vw,66px);border-radius:18px;background:#fff;box-shadow:0 5px 0 rgba(45,42,85,.2);font-size:clamp(26px,7vw,34px);font-weight:800;transition:transform .08s}
+.spal button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(45,42,85,.2)}
+.spal button.num{color:var(--purple)}
+.spal button.er{background:linear-gradient(180deg,#ffb8b8,#ff7675);color:#fff;box-shadow:0 5px 0 #d94f4e}
+.spal button.dn{opacity:.35}
+.tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tools button{flex:1 1 90px;min-height:50px;font-size:clamp(14px,3.8vw,17px)}
+.tools button.on{background:var(--purple);color:#fff;box-shadow:0 5px 0 #4a3bb8}
+.stars3{font-size:clamp(40px,12vw,70px);letter-spacing:4px;text-align:center}
+</style>
+</head>
+<body>
+<div id="floaters" aria-hidden="true"></div>
+<div id="app">
+  <div class="top">
+    <div class="logo"><b>🧩</b> Sudoku bé</div>
+    <div class="chip" id="chStars">⭐ 0</div>
+    <button class="chip btn" id="btnSound" aria-label="Âm thanh">🔊</button>
+  </div>
+
+  <section class="screen on" id="setup">
+    <div class="card">
+      <h2>Sudoku bé 🧩</h2>
+      <p class="sub">Điền sao cho mỗi hàng, mỗi cột và mỗi khung nhỏ có đủ các hình (hoặc số), không hình nào lặp lại.</p>
+      <div class="lab" style="margin-top:0">Lưới</div>
+      <div class="seg opt" id="oSize">
+        <button data-v="4">4×4<small>Lớp 1–3 · 4 hình</small></button>
+        <button data-v="6">6×6<small>Lớp 3–5 · 6 hình</small></button>
+        <button data-v="9">9×9<small>Lớp 5–8 · số 1–9</small></button>
+      </div>
+      <div class="lab">Mức khó</div>
+      <div class="seg opt" id="oDiff">
+        <button data-v="0">🌱 Dễ</button><button data-v="1">🌿 Vừa</button><button data-v="2">🔥 Khó</button>
+      </div>
+      <div id="symBox">
+        <div class="lab">Dùng</div>
+        <div class="seg opt" id="oSym"><button data-v="a">🐶 Hình thú</button><button data-v="n">🔢 Số</button></div>
+      </div>
+      <div class="best" id="bestLine"></div>
+      <button class="big pulse" id="btnNew">▶ Ván mới</button>
+      <button class="btn2 bl" id="btnResume" style="width:100%;margin-top:12px;display:none">⏯ Tiếp tục ván đang chơi dở</button>
+    </div>
+  </section>
+
+  <section class="screen" id="play">
+    <div class="card" style="padding:12px">
+      <div class="shud">
+        <button class="btn2" id="btnQuit" style="min-height:42px;padding:4px 14px">⬅</button>
+        <span class="chip" id="hTime">⏱ 0:00</span>
+        <span class="chip" id="hLeft">Còn 0 ô</span>
+        <span class="sp"></span>
+        <span class="chip" id="hHint">💡 3</span>
+      </div>
+      <div class="bwrap"><div id="sb"></div></div>
+      <div class="spal" id="spal"></div>
+      <div class="tools">
+        <button class="btn2" id="tNote" style="display:none">✏️ Ghi chú</button>
+        <button class="btn2 yl" id="tHint">💡 Gợi ý</button>
+        <button class="btn2 bl" id="tCheck">✅ Kiểm tra</button>
+        <button class="btn2" id="tUndo">↩ Hoàn tác</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="win">
+    <div class="card" style="text-align:center">
+      <div class="stars3" id="wStars">🏆</div>
+      <h2 id="wTitle"></h2>
+      <p class="sub" id="wLine"></p>
+      <div class="row">
+        <button class="btn2 pk" id="wAgain">🔁 Ván mới</button>
+        <button class="btn2" id="wMenu">🎛 Đổi mức</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="common.js"></script>
+<script>
+(function(){
+"use strict";
+var $=G.$, rand=G.rand, shuffle=G.shuffle;
+var S=G.init("sudoku",{stars:0,sound:true,size:4,diff:0,sym:"a",best:{},cur:null});
+G.bindSound("btnSound");
+
+var ANI=["🐶","🐱","🐰","🐼","🦊","🐸","🐵","🐯","🦁"];
+var BOX={4:[2,2],6:[2,3],9:[3,3]};
+var REMOVE={4:[6,8,10],6:[14,18,22],9:[36,46,53]};
+var DNAME=["Dễ","Vừa","Khó"];
+
+/* ============ Bộ giải / sinh đề (mặt nạ bit) ============ */
+function pop(m){ var c=0; while(m){ m&=m-1; c++; } return c; }
+function Solver(N){
+  var bh=BOX[N][0], bw=BOX[N][1], FULL=(1<<N)-1, boxOf=[], i;
+  for(i=0;i<N*N;i++){ var r=Math.floor(i/N), c=i%N; boxOf.push(Math.floor(r/bh)*(N/bw)+Math.floor(c/bw)); }
+  function masks(g){
+    var R=[],C=[],B=[],k; for(k=0;k<N;k++){ R.push(0);C.push(0);B.push(0); }
+    for(k=0;k<N*N;k++) if(g[k]){ var b=1<<(g[k]-1); R[Math.floor(k/N)]|=b; C[k%N]|=b; B[boxOf[k]]|=b; }
+    return {R:R,C:C,B:B};
+  }
+  // đếm nghiệm (tối đa limit); nếu fill=true thì giữ lại nghiệm đầu tiên vào g (có thể xáo thứ tự)
+  function search(g,limit,shuf,nodeCap){
+    var m=masks(g), count=0, nodes=0, first=null;
+    function rec(){
+      if(count>=limit||nodes>nodeCap) return;
+      nodes++;
+      var best=-1,bm=0,bc=99,k;
+      for(k=0;k<N*N;k++) if(!g[k]){
+        var cand=FULL&~(m.R[Math.floor(k/N)]|m.C[k%N]|m.B[boxOf[k]]), n=pop(cand);
+        if(n===0) return;
+        if(n<bc){ bc=n; best=k; bm=cand; if(n===1) break; }
+      }
+      if(best<0){ count++; if(!first) first=g.slice(); return; }
+      var vals=[],v; for(v=0;v<N;v++) if(bm&(1<<v)) vals.push(v);
+      if(shuf) shuffle(vals);
+      var r=Math.floor(best/N), c=best%N, b=boxOf[best];
+      for(var j=0;j<vals.length;j++){
+        var bit=1<<vals[j]; g[best]=vals[j]+1; m.R[r]|=bit; m.C[c]|=bit; m.B[b]|=bit;
+        rec();
+        g[best]=0; m.R[r]&=~bit; m.C[c]&=~bit; m.B[b]&=~bit;
+        if(count>=limit||nodes>nodeCap) return;
+      }
+    }
+    rec();
+    return {count:count,first:first,nodes:nodes};
+  }
+  return {search:search};
+}
+function makePuzzle(N,diff){
+  var sv=Solver(N), g=[],i; for(i=0;i<N*N;i++) g.push(0);
+  var full=sv.search(g,1,true,1e6).first;
+  var sol=full.slice(), puz=full.slice(), order=[]; for(i=0;i<N*N;i++) order.push(i); shuffle(order);
+  var target=REMOVE[N][diff], removed=0;
+  for(i=0;i<order.length&&removed<target;i++){
+    var k=order[i], keep=puz[k]; puz[k]=0;
+    var r=sv.search(puz.slice(),2,false,N===9?4000:2000);
+    if(r.count===1) removed++; else puz[k]=keep;
+  }
+  return {puz:puz,sol:sol};
+}
+
+/* ============ Màn chọn ============ */
+function segSet(id,val){ var b=$(id).children; for(var i=0;i<b.length;i++) b[i].className=(String(val)===b[i].getAttribute("data-v"))?"on":""; }
+function renderSetup(){
+  segSet("oSize",S.size); segSet("oDiff",S.diff); segSet("oSym",S.sym);
+  $("symBox").style.display=S.size===9?"none":"block";
+  var b=S.best[S.size+"_"+S.diff];
+  $("bestLine").textContent=b?("🏅 Nhanh nhất ở mức này: "+G.fmtTime(b)):"Chưa có kỷ lục ở mức này.";
+  var cur=S.cur;
+  $("btnResume").style.display=cur?"block":"none";
+  if(cur) $("btnResume").textContent="⏯ Tiếp tục ván "+cur.n+"×"+cur.n+" ("+DNAME[cur.d]+") đang chơi dở";
+}
+function bind(id,key,num){ $(id).addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; var v=b.getAttribute("data-v"); S[key]=num?+v:v; G.save(); G.snd.tap(); renderSetup(); }); }
+bind("oSize","size",true); bind("oDiff","diff",true); bind("oSym","sym",false);
+
+/* ============ Ván chơi ============ */
+var P=null, sel=-1, noteMode=false, undo=[], tmr=null, cs=48;
+function newGame(){
+  var N=S.size, d=S.diff;
+  $("btnNew").textContent="⏳ Đang tạo đề...";
+  setTimeout(function(){
+    var t=makePuzzle(N,d);
+    P={n:N,d:d,sym:N===9?"n":S.sym,puz:t.puz,sol:t.sol,g:t.puz.slice(),notes:[],hints:3,usedHint:0,time:0,fin:false};
+    for(var i=0;i<N*N;i++) P.notes.push(0);
+    $("btnNew").textContent="▶ Ván mới";
+    begin();
+  },30);
+}
+function resume(){ P=S.cur; if(!P) return; begin(); }
+function begin(){
+  sel=-1; noteMode=false; undo=[]; G.show("play");
+  $("tNote").style.display=P.n===9?"":"none"; $("tNote").className="btn2";
+  buildPalette(); layout(); draw();
+  clearInterval(tmr); var last=Date.now();
+  tmr=setInterval(function(){ if(!P||P.fin) return; var now=Date.now(); P.time+=(now-last)/1000; last=now; $("hTime").textContent="⏱ "+G.fmtTime(P.time); },1000);
+  persist();
+}
+function persist(){ if(!P||P.fin){ S.cur=null; } else S.cur=P; G.save(); }
+function symOf(v){ return P.sym==="a"?ANI[v-1]:String(v); }
+function buildPalette(){
+  var h="",i; for(i=1;i<=P.n;i++) h+='<button data-v="'+i+'" class="'+(P.sym==="n"?"num":"")+'">'+symOf(i)+'</button>';
+  h+='<button class="er" data-v="0" aria-label="Xoá">⌫</button>';
+  $("spal").innerHTML=h;
+}
+function layout(){
+  var wA=Math.min(window.innerWidth-52,540), hA=Math.max(240,window.innerHeight*0.50);
+  cs=G.clamp(Math.floor(Math.min(wA,hA)/P.n),30,92);
+  var sb=$("sb"); sb.style.gridTemplateColumns="repeat("+P.n+","+cs+"px)"; sb.style.gridTemplateRows="repeat("+P.n+","+cs+"px)";
+}
+function relOf(a,b){
+  var N=P.n,bh=BOX[N][0],bw=BOX[N][1], ra=Math.floor(a/N),ca=a%N,rb=Math.floor(b/N),cb=b%N;
+  return ra===rb||ca===cb||(Math.floor(ra/bh)===Math.floor(rb/bh)&&Math.floor(ca/bw)===Math.floor(cb/bw));
+}
+function conflicts(){
+  var N=P.n,bh=BOX[N][0],bw=BOX[N][1],bad={},i,j;
+  for(i=0;i<N*N;i++){ if(!P.g[i]) continue; for(j=i+1;j<N*N;j++){ if(P.g[j]===P.g[i]&&relOf(i,j)){ bad[i]=1; bad[j]=1; } } }
+  return bad;
+}
+function draw(){
+  var N=P.n,bh=BOX[N][0],bw=BOX[N][1],h="",bad=conflicts(),empty=0,i;
+  var selV=sel>=0?P.g[sel]:0;
+  for(i=0;i<N*N;i++){
+    var r=Math.floor(i/N),c=i%N,v=P.g[i], cls="sc";
+    if(P.puz[i]) cls+=" g"; else if(v&&P.hinted&&P.hinted[i]) cls+=" hintd";
+    if(!v) empty++;
+    if(sel>=0&&relOf(sel,i)) cls+=" rel";
+    if(selV&&v===selV) cls+=" same";
+    if(bad[i]) cls+=" err";
+    if(i===sel) cls+=" sel";
+    if((c+1)%bw===0&&c<N-1) cls+=" bR";
+    if((r+1)%bh===0&&r<N-1) cls+=" bB";
+    var inner="";
+    if(v) inner=symOf(v);
+    else if(P.notes[i]){ inner='<span class="nt">'; for(var k=0;k<9;k++) inner+="<i>"+((P.notes[i]>>k)&1?(k+1):"")+"</i>"; inner+="</span>"; }
+    h+='<button class="'+cls+'" data-i="'+i+'" style="font-size:'+Math.round(cs*(P.sym==="a"?0.6:0.62))+'px">'+inner+'</button>';
+  }
+  $("sb").innerHTML=h;
+  $("hLeft").textContent="Còn "+empty+" ô"; $("hHint").textContent="💡 "+P.hints;
+  $("tHint").disabled=P.hints<=0;
+  // đánh mờ biểu tượng đã đủ
+  var cnt={},b=$("spal").children; for(i=0;i<N*N;i++) if(P.g[i]) cnt[P.g[i]]=(cnt[P.g[i]]||0)+1;
+  for(i=0;i<b.length;i++){ var vv=+b[i].getAttribute("data-v"); if(vv) b[i].classList.toggle("dn",cnt[vv]>=N); }
+  return empty;
+}
+$("sb").addEventListener("click",function(e){ var b=e.target.closest(".sc"); if(!b||!P||P.fin) return; G.ac(); sel=+b.getAttribute("data-i"); G.snd.tap(); draw(); });
+function setVal(v){
+  if(!P||P.fin||sel<0||P.puz[sel]) return;
+  undo.push({i:sel,g:P.g[sel],n:P.notes[sel]});
+  if(noteMode&&v){
+    if(P.g[sel]) return;
+    P.notes[sel]^=(1<<(v-1));
+  } else {
+    P.g[sel]=v; P.notes[sel]=0;
+    if(v&&P.hinted) P.hinted[sel]=0;
+    if(v){
+      // xoá ghi chú cùng số ở các ô liên quan
+      for(var k=0;k<P.n*P.n;k++) if(relOf(sel,k)) P.notes[k]&=~(1<<(v-1));
+    }
+  }
+  G.snd.tap();
+  var empty=draw(); persist();
+  if(empty===0) check(true);
+}
+$("spal").addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; G.ac(); if(sel<0){ flashMsg("Chọn một ô trống trước nhé"); return; } setVal(+b.getAttribute("data-v")); });
+function flashMsg(t){ var h=$("hLeft"),old=h.textContent; h.textContent=t; setTimeout(function(){ if(P) h.textContent=old; },1400); }
+document.addEventListener("keydown",function(e){
+  if(!$("play").classList.contains("on")||!P) return;
+  var N=P.n, k=e.key;
+  if(k>="1"&&k<="9"&&+k<=N){ setVal(+k); return; }
+  if(k==="Backspace"||k==="Delete"||k==="0"){ e.preventDefault(); setVal(0); return; }
+  var m={ArrowUp:-N,ArrowDown:N,ArrowLeft:-1,ArrowRight:1}[k];
+  if(m!==undefined){ e.preventDefault(); var ns=sel<0?0:sel+m; if(k==="ArrowLeft"&&sel%N===0) ns=sel; if(k==="ArrowRight"&&sel%N===N-1) ns=sel; if(ns>=0&&ns<N*N){ sel=ns; draw(); } }
+});
+$("tNote").addEventListener("click",function(){ noteMode=!noteMode; $("tNote").className="btn2"+(noteMode?" on":""); G.snd.tap(); });
+$("tUndo").addEventListener("click",function(){ if(!undo.length||P.fin) return; var u=undo.pop(); P.g[u.i]=u.g; P.notes[u.i]=u.n; sel=u.i; G.snd.tap(); draw(); persist(); });
+$("tHint").addEventListener("click",function(){
+  if(!P||P.fin||P.hints<=0) return; G.ac();
+  var t=sel;
+  if(t<0||P.puz[t]||P.g[t]===P.sol[t]){ // chọn ô trống đầu tiên hoặc ô sai
+    var cands=[]; for(var i=0;i<P.n*P.n;i++) if(!P.puz[i]&&P.g[i]!==P.sol[i]) cands.push(i);
+    if(!cands.length) return; t=G.pick(cands);
+  }
+  undo.push({i:t,g:P.g[t],n:P.notes[t]});
+  P.g[t]=P.sol[t]; P.notes[t]=0; P.hints--; P.usedHint++; (P.hinted=P.hinted||{})[t]=1; sel=t;
+  G.snd.ok(); var empty=draw(); persist(); if(empty===0) check(true);
+});
+$("tCheck").addEventListener("click",function(){ check(false); });
+function check(auto){
+  if(!P||P.fin) return; var wrong=[],i;
+  for(i=0;i<P.n*P.n;i++) if(P.g[i]&&P.g[i]!==P.sol[i]) wrong.push(i);
+  var empty=0; for(i=0;i<P.n*P.n;i++) if(!P.g[i]) empty++;
+  if(!wrong.length&&empty===0){ return win(); }
+  if(auto&&wrong.length){ /* đầy nhưng có ô sai */ }
+  if(wrong.length){
+    var cells=$("sb").children; wrong.forEach(function(k){ cells[k].classList.add("wrong"); });
+    G.snd.bad(); flashMsg(wrong.length+" ô chưa đúng");
+    setTimeout(function(){ for(var k=0;k<wrong.length;k++) cells[wrong[k]].classList.remove("wrong"); },1100);
+  } else { G.snd.ok(); flashMsg("Đúng hết rồi, cố lên! 👍"); }
+}
+$("btnQuit").addEventListener("click",function(){ clearInterval(tmr); persist(); renderSetup(); G.show("setup"); });
+
+function win(){
+  P.fin=true; clearInterval(tmr);
+  var pts=(P.d+1)+(P.n===4?0:P.n===6?1:2)+(P.usedHint===0?1:0);
+  var key=P.n+"_"+P.d, prev=S.best[key], rec=!prev||P.time<prev;
+  if(rec&&P.usedHint===0) S.best[key]=Math.round(P.time);
+  G.addStars(pts); persist(); G.save();
+  $("wTitle").textContent=P.usedHint===0?"Giải xuất sắc!":"Giải xong rồi!";
+  $("wLine").textContent="Lưới "+P.n+"×"+P.n+" · "+DNAME[P.d]+" · "+G.fmtTime(P.time)+(P.usedHint?" · dùng "+P.usedHint+" gợi ý":" · không dùng gợi ý")+(rec&&!P.usedHint&&prev?" · 🎖 Kỷ lục mới!":"")+" · +"+pts+" ⭐";
+  G.snd.win(); G.confetti();
+  setTimeout(function(){ G.show("win"); },900);
+}
+$("wAgain").addEventListener("click",function(){ G.ac(); newGame(); });
+$("wMenu").addEventListener("click",function(){ renderSetup(); G.show("setup"); });
+$("btnNew").addEventListener("click",function(){ G.ac(); newGame(); });
+$("btnResume").addEventListener("click",function(){ G.ac(); resume(); });
+window.addEventListener("resize",function(){ if(P&&$("play").classList.contains("on")){ layout(); draw(); } });
+window.G_sudoku_test={makePuzzle:makePuzzle,get:function(){return P;}};
+renderSetup();
+})();
+</script>
+</body>
+</html>
