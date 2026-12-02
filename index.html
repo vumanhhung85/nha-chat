@@ -122,7 +122,7 @@ a{color:#1F6FD1}
 .me-bar .t b{display:block;font-size:19px}
 .me-bar .t small{color:var(--muted);font-size:13px}
 .tabs{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;font-size:13px;color:var(--muted);position:relative}
+.tab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;font-size:13px;color:var(--muted);position:relative;white-space:nowrap}
 .tab .e{font-size:22px}
 .tab.on{background:var(--brand-l);color:var(--brand-d);font-weight:700}
 .tab .badge{position:absolute;top:2px;right:18%}
@@ -345,6 +345,21 @@ video.vid{display:block;max-width:280px;width:100%;border-radius:12px;background
 .lb-nav.l{left:8px}.lb-nav.r{right:8px}
 .lb-hint{color:#fff;opacity:.6;font-size:13px;text-align:center;padding:6px 0 calc(10px + var(--safe-b))}
 
+/* ---------- Trò chơi ---------- */
+.gm{padding:12px 14px 24px}
+.gm .gh{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin:8px 4px 10px}
+.gcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;border-radius:20px;margin-bottom:14px;color:#fff;
+  background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 5px 0 var(--g3),0 10px 18px rgba(80,40,20,.14);border:3px solid transparent}
+.gcard:active{transform:translateY(4px);box-shadow:0 1px 0 var(--g3)}
+.gcard.on{border-color:#fff;outline:3px solid var(--select)}
+.gcard .ge{font-size:44px;line-height:1;flex:0 0 auto;filter:drop-shadow(0 2px 0 rgba(0,0,0,.2))}
+.gcard .gt{flex:1;min-width:0}
+.gcard b{display:block;font-size:19px;text-shadow:0 1px 0 rgba(0,0,0,.22)}
+.gcard small{display:block;font-size:13.5px;line-height:1.3;opacity:.96}
+.gcard .go{flex:0 0 auto;font-size:24px;text-shadow:0 1px 0 rgba(0,0,0,.22)}
+.gsoon{text-align:center;color:var(--muted);font-size:14px;padding:10px 8px}
+.gframe{flex:1;width:100%;min-height:0;border:0;background:#fff;display:block}
+
 /* ---------- màn hình hẹp: 1 khung ---------- */
 @media (max-width:759px){
   .side{width:100%;flex:1 1 auto;border-right:0}
@@ -411,6 +426,7 @@ video.vid{display:block;max-width:280px;width:100%;border-radius:12px;background
         <button class="tab on" data-tab="chats"><span class="e">💬</span>Tin nhắn<span class="badge hidden" id="bdChats"></span></button>
         <button class="tab" data-tab="hw"><span class="e">📚</span>Bài tập<span class="badge hidden" id="bdHw"></span></button>
         <button class="tab" data-tab="docs"><span class="e">📁</span>Kho</button>
+        <button class="tab" data-tab="games"><span class="e">🎮</span>Trò chơi</button>
         <button class="tab" data-tab="set"><span class="e">⚙️</span>Cài đặt</button>
       </nav>
       <div class="panel" id="panel"></div>
@@ -583,7 +599,7 @@ function uploadFile0(file, meta, onProgress) {
 /* ---------- trạng thái ---------- */
 var S = {
   me: null, members: {}, memberList: [], convs: {}, rev: 0,
-  msgs: {}, cur: null, tab: 'chats', reply: null,
+  msgs: {}, cur: null, game: null, tab: 'chats', reply: null,
   hw: null, pending: [], hwList: null, fs: lsGet('nha_fs') || 'm'
 };
 function M(id) { return S.members[id] || { id: id, name: id === 'kho' ? 'Kho (mật khẩu)' : '?', avatar: '🙂', color: '#999999', role: 'child' }; }
@@ -904,6 +920,7 @@ function setTab(t) {
   if (t === 'chats') renderConvList();
   else if (t === 'hw') renderHwTab(true);
   else if (t === 'docs') { renderDocsTab(); if (!S.docs.data) loadDocs(); }
+  else if (t === 'games') renderGamesTab();
   else renderSettings();
 }
 function updateBadges() {
@@ -936,6 +953,43 @@ function renderConvList() {
 }
 
 /* =========================================================
+   Trò chơi — danh sách + mở trò chơi trong khung bên phải (màn hẹp: toàn màn hình)
+   Muốn thêm trò: thêm 1 dòng vào GAMES, đặt file vào thư mục games/
+   ========================================================= */
+var GAMES = [
+  { id: 'hoc', em: '🦉', nm: 'Học bàn tính', ds: 'Cô Cú dạy gạt hạt soroban từng bước, có bài tập', file: 'games/anzan.html', hash: '#learn', c: ['#FFC857', '#FF9A62', '#D9742F'] },
+  { id: 'nham', em: '⚡', nm: 'Tính nhẩm siêu tốc', ds: 'Số hiện thật nhanh, con cộng trừ trong đầu', file: 'games/anzan.html', hash: '', c: ['#8A94FF', '#8E5CF0', '#5B3FC4'] }
+];
+function renderGamesTab() {
+  if (S.tab !== 'games') return;
+  $('#panel').innerHTML = '<div class="gm"><div class="gh">🧮 BÀN TÍNH &amp; TÍNH NHẨM</div>' +
+    GAMES.map(function (g) {
+      return '<button class="gcard' + (S.game === g.id ? ' on' : '') + '" data-g="' + g.id + '" style="--g1:' + g.c[0] + ';--g2:' + g.c[1] + ';--g3:' + g.c[2] + '">' +
+        '<span class="ge">' + g.em + '</span><span class="gt"><b>' + esc(g.nm) + '</b><small>' + esc(g.ds) + '</small></span><span class="go">▶</span></button>';
+    }).join('') + '<div class="gsoon">Sẽ có thêm nhiều trò chơi mới 🎈</div></div>';
+  $$('.gcard', $('#panel')).forEach(function (b) { b.onclick = function () { openGame(b.getAttribute('data-g')); }; });
+}
+function openGame(id) {
+  var g = null; GAMES.forEach(function (x) { if (x.id === id) g = x; });
+  if (!g) return;
+  S.game = id; S.cur = null; S.reply = null; listEl = null;
+  $('#scrMain').classList.add('in-chat');
+  if (S.tab === 'chats') renderConvList(); else renderGamesTab();
+  $('#main').innerHTML =
+    '<div class="chat-h"><button class="back" id="gBack" aria-label="Quay lại">‹</button><span class="av" style="background:' + g.c[0] + '33;border-color:' + g.c[0] + '">' + g.em + '</span>' +
+    '<div class="t"><b>' + esc(g.nm) + '</b><small>Trò chơi</small></div></div>' +
+    '<iframe class="gframe" id="gFrame" title="' + esc(g.nm) + '" allow="autoplay"></iframe>';
+  $('#gBack').onclick = closeGame;
+  $('#gFrame').src = g.file + '?u=' + encodeURIComponent(S.me || '') + g.hash;
+}
+function closeGame() {
+  S.game = null;
+  $('#scrMain').classList.remove('in-chat');
+  $('#main').innerHTML = '<div class="nochat"><img src="icons/icon-192.png" alt=""><div>Chọn một cuộc trò chuyện để bắt đầu</div></div>';
+  renderGamesTab();
+}
+
+/* =========================================================
    Khung chat
    ========================================================= */
 var listEl = null, elById = {};
@@ -943,6 +997,7 @@ function curConv() { return S.convs[S.cur]; }
 
 function openConv(id, keep) {
   var c = S.convs[id]; if (!c) return;
+  S.game = null;
   if (S.cur !== id) { S.reply = null; S.hw = null; if (!keep) S.pending = []; }
   S.cur = id;
   $('#scrMain').classList.add('in-chat');
@@ -2947,7 +3002,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   // có bản mới → tự tải lại khi rảnh (không giữa cuộc gọi / lúc đang gõ dở)
   function idleReload() {
     var cin = document.getElementById('cin');
-    if (call || (cin && cin.value)) return false;
+    if (call || S.game || (cin && cin.value)) return false;
     location.reload(); return true;
   }
   navigator.serviceWorker.addEventListener('controllerchange', function () {

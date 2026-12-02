@@ -2,8 +2,8 @@
    - Lưu sẵn giao diện để mở app nhanh
    - Nhận nội dung "Chia sẻ" từ app khác trên Android (share target)
    - Thông báo đẩy (Web Push): hiện thông báo, bấm vào thì mở đúng cuộc trò chuyện */
-var CACHE = 'nha-shell-v7';
-var SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
+var CACHE = 'nha-shell-v8';
+var SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'games/anzan.html'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
@@ -42,10 +42,15 @@ self.addEventListener('fetch', function (e) {
   if (req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname)) {
     // Ưu tiên bản mới nhất trên mạng, mất mạng thì dùng bản đã lưu
     var isRoot = url.pathname === '/' || url.pathname === '/index.html';
+    var isGame = /\/games\/[\w-]+\.html$/.test(url.pathname);   // trò chơi nhúng (iframe) — mất mạng vẫn mở được
     e.respondWith(fetch(req).then(function (res) {
       if (isRoot) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put('index.html', copy); }); }
+      else if (isGame && res.ok) { var gc = res.clone(); caches.open(CACHE).then(function (c) { c.put(url.pathname.replace(/^\//, ''), gc); }); }
       return res;
-    }).catch(function () { return caches.match('index.html'); }));
+    }).catch(function () {
+      if (isGame) return caches.match(url.pathname.replace(/^\//, '')).then(function (hit) { return hit || caches.match('index.html'); });
+      return caches.match('index.html');
+    }));
     return;
   }
   e.respondWith(caches.match(req).then(function (hit) {
